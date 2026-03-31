@@ -3,22 +3,15 @@
  * Do not edit manually.
  * Api
  * Disaster Coverage Coordination API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
 export interface Ngo {
   id: number;
   name: string;
-  contactEmail: string;
-  /** @nullable */
-  contactPhone: string | null;
-  focusAreas: string;
-  /** @nullable */
-  description: string | null;
-  /** @nullable */
-  website: string | null;
+  contact: string;
+  resources: string;
   color: string;
-  status: string;
+  claimCount: number;
   createdAt: Date;
-  updatedAt: Date;
 }

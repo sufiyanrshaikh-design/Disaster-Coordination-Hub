@@ -3,18 +3,20 @@
  * Do not edit manually.
  * Api
  * Disaster Coverage Coordination API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
-export * from "./createNgoBody";
-export * from "./createZoneBody";
-export * from "./dashboardSummary";
+export * from "./area";
+export * from "./areaClaim";
+export * from "./areaDetail";
+export * from "./claimAreaBody";
+export * from "./claimAreaResponse";
+export * from "./createAreaBody";
 export * from "./errorResponse";
 export * from "./healthStatus";
-export * from "./listZonesParams";
+export * from "./listAreasParams";
 export * from "./ngo";
-export * from "./ngoActivity";
-export * from "./updateNgoBody";
-export * from "./updateZoneBody";
-export * from "./zone";
-export * from "./zoneStatusCount";
+export * from "./registerNgoBody";
+export * from "./stats";
+export * from "./unclaimAreaBody";
+export * from "./updateAreaBody";

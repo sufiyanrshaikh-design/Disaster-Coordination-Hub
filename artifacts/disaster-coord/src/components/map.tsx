@@ -1,89 +1,92 @@
 import React, { useEffect } from "react";
 import { MapContainer, TileLayer, Circle, Popup, useMap } from "react-leaflet";
-import "leaflet/dist/leaflet.css";
 import L from "leaflet";
-import { Zone } from "@workspace/api-client-react/src/generated/api.schemas";
+import "leaflet/dist/leaflet.css";
+import { Area } from "@workspace/api-client-react";
+import { StatusBadge } from "./status-badge";
+import { Button } from "./ui/button";
 
-// Fix missing marker icons natively in Leaflet
-import icon from 'leaflet/dist/images/marker-icon.png';
-import iconShadow from 'leaflet/dist/images/marker-shadow.png';
-
-let DefaultIcon = L.icon({
-  iconUrl: icon,
-  shadowUrl: iconShadow
-});
-
-L.Marker.prototype.options.icon = DefaultIcon;
-
-interface MapProps {
-  zones: Zone[];
-  height?: string;
-  zoom?: number;
-  center?: [number, number];
-}
-
-function MapUpdater({ zones, center, zoom }: { zones: Zone[], center: [number, number], zoom: number }) {
+function MapUpdater({ areas }: { areas: Area[] }) {
   const map = useMap();
   
   useEffect(() => {
-    if (zones.length > 0 && !center) {
-      const bounds = L.latLngBounds(zones.map(z => [z.centerLat, z.centerLng]));
+    if (areas.length > 0) {
+      const bounds = L.latLngBounds(areas.map(a => [a.latitude, a.longitude]));
       if (bounds.isValid()) {
         map.fitBounds(bounds, { padding: [50, 50] });
       }
-    } else if (center) {
-      map.setView(center, zoom);
     }
-  }, [zones, map, center, zoom]);
+  }, [areas, map]);
 
   return null;
 }
 
-export function CoverageMap({ zones, height = "400px", zoom = 2, center }: MapProps) {
-  const defaultCenter: [number, number] = center || (zones.length > 0 ? [zones[0].centerLat, zones[0].centerLng] : [20, 0]);
+interface CoverageMapProps {
+  areas: Area[];
+  height?: string;
+  onClaimClick?: (areaId: number) => void;
+}
+
+export function CoverageMap({ areas, height = "400px", onClaimClick }: CoverageMapProps) {
+  const getStatusColor = (status: string) => {
+    if (status === "RED") return "#ef4444";
+    if (status === "YELLOW") return "#f59e0b";
+    if (status === "GREEN") return "#22c55e";
+    return "#3b82f6";
+  };
 
   return (
     <div style={{ height, width: "100%" }} className="rounded-lg overflow-hidden border border-border shadow-sm z-0 relative">
       <MapContainer 
-        center={defaultCenter} 
-        zoom={zoom} 
-        scrollWheelZoom={false} 
+        center={[20, 0]} 
+        zoom={2} 
+        scrollWheelZoom={true} 
         style={{ height: "100%", width: "100%", zIndex: 0 }}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          className="map-tiles grayscale contrast-75 brightness-110" // Mutes the map to make colors pop
+          url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
         />
-        <MapUpdater zones={zones} center={defaultCenter} zoom={zoom} />
+        <MapUpdater areas={areas} />
         
-        {zones.map((zone) => (
-          <Circle
-            key={zone.id}
-            center={[zone.centerLat, zone.centerLng]}
-            pathOptions={{ 
-              fillColor: zone.ngoColor || "#f97316", 
-              color: zone.ngoColor || "#f97316",
-              fillOpacity: 0.3,
-              weight: 2
-            }}
-            radius={zone.radiusKm * 1000}
-          >
-            <Popup>
-              <div className="p-1">
-                <div className="font-bold text-sm mb-1">{zone.name}</div>
-                <div className="text-xs text-muted-foreground mb-2">{zone.disasterType}</div>
-                <div className="flex items-center gap-2 mb-1">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: zone.ngoColor }}></div>
-                  <span className="text-xs font-medium">{zone.ngoName}</span>
+        {areas.map((area) => {
+          const radius = Math.max(8000, area.population / 10);
+          const color = getStatusColor(area.status);
+          return (
+            <Circle
+              key={area.id}
+              center={[area.latitude, area.longitude]}
+              pathOptions={{ 
+                fillColor: color, 
+                color: color,
+                fillOpacity: 0.5,
+                weight: 2
+              }}
+              radius={radius}
+            >
+              <Popup>
+                <div className="p-1 space-y-2 min-w-[200px]">
+                  <div className="font-bold text-base">{area.name}</div>
+                  <div className="flex gap-2 items-center">
+                    <StatusBadge status={area.status} />
+                  </div>
+                  <div className="text-sm text-muted-foreground">{area.disasterType}</div>
+                  <div className="text-sm">
+                    <span className="font-semibold">{area.population.toLocaleString()}</span> affected
+                  </div>
+                  <div className="text-sm">
+                    <span className="font-semibold">{area.ngoCount}</span> NGOs deployed
+                  </div>
+                  {onClaimClick && (
+                    <Button size="sm" className="w-full mt-2" onClick={() => onClaimClick(area.id)}>
+                      Claim This Area
+                    </Button>
+                  )}
                 </div>
-                <div className="text-xs mt-2">
-                  <span className="font-semibold">{zone.populationAffected?.toLocaleString() || "Unknown"}</span> affected
-                </div>
-              </div>
-            </Popup>
-          </Circle>
-        ))}
+              </Popup>
+            </Circle>
+          );
+        })}
       </MapContainer>
     </div>
   );

@@ -59,26 +59,31 @@ Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` 
 - App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
 - Routes: `src/routes/index.ts` mounts sub-routers
   - `health.ts` — `GET /api/healthz`
-  - `ngos.ts` — CRUD for NGO registrations
-  - `zones.ts` — CRUD for zone claims (with NGO join)
-  - `dashboard.ts` — summary, zone status breakdown, NGO activity
+  - `areas.ts` — CRUD for disaster areas + status computation (RED/YELLOW/GREEN)
+  - `claims.ts` — `POST /api/claim-area`, `POST /api/unclaim-area`
+  - `ngos2.ts` — NGO registration (`/api/ngos`, `/api/register-ngo`)
+  - `stats.ts` — `/api/stats`, `/api/stats/priority-areas`
 - Depends on: `@workspace/db`, `@workspace/api-zod`
 
 ### `artifacts/disaster-coord` (`@workspace/disaster-coord`)
 
 React + Vite frontend for the Disaster Coverage Coordination System.
 
-- Dashboard with live map (Leaflet/react-leaflet), stats, and NGO activity
-- NGO Registry — list, register, edit, detail pages
-- Zone Claims — list, claim, edit, detail pages with interactive maps
-- Uses `@workspace/api-client-react` generated React Query hooks
+- **Dashboard** — command center with live stats, global Leaflet map, high-priority alert panel
+- **Coverage Map** — full-screen interactive Leaflet map with color-coded circles per area status
+- **Disaster Areas** — searchable/filterable table with RED/YELLOW/GREEN badges, claim action, area detail view
+- **NGO Registry** — list all NGOs with resources, contact, claims count; register new NGOs
+- **Priority Zones** — dedicated view for RED (0 NGOs) areas with one-click NGO deployment
+- Uses `@workspace/api-client-react` generated React Query hooks (never relative imports)
+- Leaflet / react-leaflet installed; StrictMode removed to avoid Leaflet double-init error
 
 ### `lib/db` (`@workspace/db`)
 
 Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
 
-- `src/schema/ngos.ts` — NGO registration table
-- `src/schema/zones.ts` — Zone claims table (references ngos)
+- `src/schema/areas.ts` — disaster areas (name, lat/lng, population, disasterType, ngoCount, status, description)
+- `src/schema/ngos2.ts` — NGO registrations (name, contact, resources, color)
+- `src/schema/area-claims.ts` — many-to-many join: area_id + ngo_id
 - `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
 
 Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
@@ -106,6 +111,8 @@ Utility scripts package. Each script is a `.ts` file in `src/` with a correspond
 
 ## Disaster Coordination System — Domain
 
-- **NGOs**: name, contactEmail, contactPhone, focusAreas, description, website, color (hex for map), status (active/inactive)
-- **Zones**: ngoId, name, description, status (active/monitoring/completed/abandoned), disasterType (flood/earthquake/conflict/drought/hurricane), centerLat, centerLng, radiusKm, populationAffected, notes
-- **Dashboard endpoints**: summary stats, zone status breakdown, NGO activity
+- **Areas**: name, latitude, longitude, population, disasterType, ngoCount, status (auto-computed: RED=0 NGOs, YELLOW=1-2, GREEN=3+), description
+- **NGOs**: name, contact, resources, color (hex for map marker)
+- **Area Claims**: many-to-many join between areas and NGOs; claiming/unclaiming an area updates ngoCount and recomputes status
+- **Stats endpoints**: `/api/stats` (totals, population coverage), `/api/stats/priority-areas` (RED zones ordered by population)
+- **Seeded data**: 25 real-world disaster zones across Ukraine, Haiti, Darfur, Bangladesh, Somalia, Morocco, Libya, Mozambique, Gaza, Ethiopia; 8 major NGOs

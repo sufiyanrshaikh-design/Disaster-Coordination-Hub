@@ -3,16 +3,166 @@
  * Do not edit manually.
  * Api
  * Disaster Coverage Coordination API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 import * as zod from "zod";
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
+});
+
+/**
+ * @summary List all disaster areas
+ */
+export const ListAreasQueryParams = zod.object({
+  status: zod.coerce.string().nullish(),
+  disasterType: zod.coerce.string().nullish(),
+});
+
+export const ListAreasResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  latitude: zod.number(),
+  longitude: zod.number(),
+  population: zod.number(),
+  disasterType: zod.string(),
+  ngoCount: zod.number(),
+  status: zod
+    .string()
+    .describe("RED (0 NGOs), YELLOW (1-2 NGOs), GREEN (3+ NGOs)"),
+  description: zod.string().nullable(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListAreasResponse = zod.array(ListAreasResponseItem);
+
+/**
+ * @summary Create a new disaster area
+ */
+export const CreateAreaBody = zod.object({
+  name: zod.string(),
+  latitude: zod.number(),
+  longitude: zod.number(),
+  population: zod.number(),
+  disasterType: zod.string(),
+  description: zod.string().nullish(),
+});
+
+/**
+ * @summary Get a single area with its NGO claims
+ */
+export const GetAreaParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const GetAreaResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  latitude: zod.number(),
+  longitude: zod.number(),
+  population: zod.number(),
+  disasterType: zod.string(),
+  ngoCount: zod.number(),
+  status: zod.string(),
+  description: zod.string().nullable(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+  claims: zod.array(
+    zod.object({
+      id: zod.number(),
+      areaId: zod.number(),
+      ngoId: zod.number(),
+      ngoName: zod.string(),
+      ngoContact: zod.string(),
+      ngoResources: zod.string(),
+      ngoColor: zod.string(),
+      claimedAt: zod.coerce.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Update area details
+ */
+export const UpdateAreaParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateAreaBody = zod.object({
+  name: zod.string().optional(),
+  latitude: zod.number().optional(),
+  longitude: zod.number().optional(),
+  population: zod.number().optional(),
+  disasterType: zod.string().optional(),
+  description: zod.string().nullish(),
+});
+
+export const UpdateAreaResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  latitude: zod.number(),
+  longitude: zod.number(),
+  population: zod.number(),
+  disasterType: zod.string(),
+  ngoCount: zod.number(),
+  status: zod
+    .string()
+    .describe("RED (0 NGOs), YELLOW (1-2 NGOs), GREEN (3+ NGOs)"),
+  description: zod.string().nullable(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a disaster area
+ */
+export const DeleteAreaParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+/**
+ * @summary NGO claims a disaster area
+ */
+export const ClaimAreaBody = zod.object({
+  areaId: zod.number(),
+  ngoId: zod.number(),
+});
+
+/**
+ * @summary NGO releases a claim on an area
+ */
+export const UnclaimAreaBody = zod.object({
+  areaId: zod.number(),
+  ngoId: zod.number(),
+});
+
+export const UnclaimAreaResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  latitude: zod.number(),
+  longitude: zod.number(),
+  population: zod.number(),
+  disasterType: zod.string(),
+  ngoCount: zod.number(),
+  status: zod
+    .string()
+    .describe("RED (0 NGOs), YELLOW (1-2 NGOs), GREEN (3+ NGOs)"),
+  description: zod.string().nullable(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Register a new NGO
+ */
+export const RegisterNgoBody = zod.object({
+  name: zod.string(),
+  contact: zod.string(),
+  resources: zod.string(),
+  color: zod.string(),
 });
 
 /**
@@ -21,30 +171,13 @@ export const HealthCheckResponse = zod.object({
 export const ListNgosResponseItem = zod.object({
   id: zod.number(),
   name: zod.string(),
-  contactEmail: zod.string(),
-  contactPhone: zod.string().nullable(),
-  focusAreas: zod.string(),
-  description: zod.string().nullable(),
-  website: zod.string().nullable(),
+  contact: zod.string(),
+  resources: zod.string(),
   color: zod.string(),
-  status: zod.string(),
+  claimCount: zod.number(),
   createdAt: zod.coerce.date(),
-  updatedAt: zod.coerce.date(),
 });
 export const ListNgosResponse = zod.array(ListNgosResponseItem);
-
-/**
- * @summary Register a new NGO
- */
-export const CreateNgoBody = zod.object({
-  name: zod.string(),
-  contactEmail: zod.string(),
-  contactPhone: zod.string().nullish(),
-  focusAreas: zod.string(),
-  description: zod.string().nullish(),
-  website: zod.string().nullish(),
-  color: zod.string(),
-});
 
 /**
  * @summary Get a single NGO
@@ -56,47 +189,11 @@ export const GetNgoParams = zod.object({
 export const GetNgoResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
-  contactEmail: zod.string(),
-  contactPhone: zod.string().nullable(),
-  focusAreas: zod.string(),
-  description: zod.string().nullable(),
-  website: zod.string().nullable(),
+  contact: zod.string(),
+  resources: zod.string(),
   color: zod.string(),
-  status: zod.string(),
+  claimCount: zod.number(),
   createdAt: zod.coerce.date(),
-  updatedAt: zod.coerce.date(),
-});
-
-/**
- * @summary Update NGO details
- */
-export const UpdateNgoParams = zod.object({
-  id: zod.coerce.number(),
-});
-
-export const UpdateNgoBody = zod.object({
-  name: zod.string().optional(),
-  contactEmail: zod.string().optional(),
-  contactPhone: zod.string().nullish(),
-  focusAreas: zod.string().optional(),
-  description: zod.string().nullish(),
-  website: zod.string().nullish(),
-  color: zod.string().optional(),
-  status: zod.string().optional(),
-});
-
-export const UpdateNgoResponse = zod.object({
-  id: zod.number(),
-  name: zod.string(),
-  contactEmail: zod.string(),
-  contactPhone: zod.string().nullable(),
-  focusAreas: zod.string(),
-  description: zod.string().nullable(),
-  website: zod.string().nullable(),
-  color: zod.string(),
-  status: zod.string(),
-  createdAt: zod.coerce.date(),
-  updatedAt: zod.coerce.date(),
 });
 
 /**
@@ -107,151 +204,35 @@ export const DeleteNgoParams = zod.object({
 });
 
 /**
- * @summary List all claimed zones
+ * @summary Get dashboard statistics
  */
-export const ListZonesQueryParams = zod.object({
-  ngoId: zod.coerce.number().nullish(),
-  status: zod.coerce.string().nullish(),
-});
-
-export const ListZonesResponseItem = zod.object({
-  id: zod.number(),
-  ngoId: zod.number(),
-  ngoName: zod.string(),
-  ngoColor: zod.string(),
-  name: zod.string(),
-  description: zod.string().nullable(),
-  status: zod.string(),
-  disasterType: zod.string(),
-  centerLat: zod.number(),
-  centerLng: zod.number(),
-  radiusKm: zod.number(),
-  populationAffected: zod.number().nullable(),
-  notes: zod.string().nullable(),
-  createdAt: zod.coerce.date(),
-  updatedAt: zod.coerce.date(),
-});
-export const ListZonesResponse = zod.array(ListZonesResponseItem);
-
-/**
- * @summary Claim a new zone
- */
-export const CreateZoneBody = zod.object({
-  ngoId: zod.number(),
-  name: zod.string(),
-  description: zod.string().nullish(),
-  status: zod.string(),
-  disasterType: zod.string(),
-  centerLat: zod.number(),
-  centerLng: zod.number(),
-  radiusKm: zod.number(),
-  populationAffected: zod.number().nullish(),
-  notes: zod.string().nullish(),
-});
-
-/**
- * @summary Get a single zone
- */
-export const GetZoneParams = zod.object({
-  id: zod.coerce.number(),
-});
-
-export const GetZoneResponse = zod.object({
-  id: zod.number(),
-  ngoId: zod.number(),
-  ngoName: zod.string(),
-  ngoColor: zod.string(),
-  name: zod.string(),
-  description: zod.string().nullable(),
-  status: zod.string(),
-  disasterType: zod.string(),
-  centerLat: zod.number(),
-  centerLng: zod.number(),
-  radiusKm: zod.number(),
-  populationAffected: zod.number().nullable(),
-  notes: zod.string().nullable(),
-  createdAt: zod.coerce.date(),
-  updatedAt: zod.coerce.date(),
-});
-
-/**
- * @summary Update a zone
- */
-export const UpdateZoneParams = zod.object({
-  id: zod.coerce.number(),
-});
-
-export const UpdateZoneBody = zod.object({
-  ngoId: zod.number().optional(),
-  name: zod.string().optional(),
-  description: zod.string().nullish(),
-  status: zod.string().optional(),
-  disasterType: zod.string().optional(),
-  centerLat: zod.number().optional(),
-  centerLng: zod.number().optional(),
-  radiusKm: zod.number().optional(),
-  populationAffected: zod.number().nullish(),
-  notes: zod.string().nullish(),
-});
-
-export const UpdateZoneResponse = zod.object({
-  id: zod.number(),
-  ngoId: zod.number(),
-  ngoName: zod.string(),
-  ngoColor: zod.string(),
-  name: zod.string(),
-  description: zod.string().nullable(),
-  status: zod.string(),
-  disasterType: zod.string(),
-  centerLat: zod.number(),
-  centerLng: zod.number(),
-  radiusKm: zod.number(),
-  populationAffected: zod.number().nullable(),
-  notes: zod.string().nullable(),
-  createdAt: zod.coerce.date(),
-  updatedAt: zod.coerce.date(),
-});
-
-/**
- * @summary Release a zone claim
- */
-export const DeleteZoneParams = zod.object({
-  id: zod.coerce.number(),
-});
-
-/**
- * @summary Get dashboard summary stats
- */
-export const GetDashboardSummaryResponse = zod.object({
+export const GetStatsResponse = zod.object({
+  totalAreas: zod.number(),
   totalNgos: zod.number(),
-  activeNgos: zod.number(),
-  totalZones: zod.number(),
-  activeZones: zod.number(),
-  totalPopulationCovered: zod.number(),
-  coverageGaps: zod.number(),
+  redZones: zod.number(),
+  yellowZones: zod.number(),
+  greenZones: zod.number(),
+  totalPopulation: zod.number(),
+  coveredPopulation: zod.number(),
+  highPriorityCount: zod.number(),
 });
 
 /**
- * @summary Count of zones by status
+ * @summary Get high priority areas (RED status — 0 NGOs)
  */
-export const GetZoneStatusBreakdownResponseItem = zod.object({
-  status: zod.string(),
-  count: zod.number(),
+export const GetPriorityAreasResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  latitude: zod.number(),
+  longitude: zod.number(),
+  population: zod.number(),
+  disasterType: zod.string(),
+  ngoCount: zod.number(),
+  status: zod
+    .string()
+    .describe("RED (0 NGOs), YELLOW (1-2 NGOs), GREEN (3+ NGOs)"),
+  description: zod.string().nullable(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
 });
-export const GetZoneStatusBreakdownResponse = zod.array(
-  GetZoneStatusBreakdownResponseItem,
-);
-
-/**
- * @summary Recent NGO activity and zone claims
- */
-export const GetNgoActivityResponseItem = zod.object({
-  ngoId: zod.number(),
-  ngoName: zod.string(),
-  ngoColor: zod.string(),
-  zoneCount: zod.number(),
-  activeZones: zod.number(),
-  populationCovered: zod.number(),
-  lastActivity: zod.coerce.date(),
-});
-export const GetNgoActivityResponse = zod.array(GetNgoActivityResponseItem);
+export const GetPriorityAreasResponse = zod.array(GetPriorityAreasResponseItem);

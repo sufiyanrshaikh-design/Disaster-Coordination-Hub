@@ -3,10 +3,10 @@
  * Do not edit manually.
  * Api
  * Disaster Coverage Coordination API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
-export interface ZoneStatusCount {
-  status: string;
-  count: number;
+export interface ClaimAreaBody {
+  areaId: number;
+  ngoId: number;
 }

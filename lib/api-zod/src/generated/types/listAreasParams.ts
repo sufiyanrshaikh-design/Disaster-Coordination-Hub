@@ -3,16 +3,16 @@
  * Do not edit manually.
  * Api
  * Disaster Coverage Coordination API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 
-export type ListZonesParams = {
-  /**
-   * @nullable
-   */
-  ngoId?: number | null;
+export type ListAreasParams = {
   /**
    * @nullable
    */
   status?: string | null;
+  /**
+   * @nullable
+   */
+  disasterType?: string | null;
 };

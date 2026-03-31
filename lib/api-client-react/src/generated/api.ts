@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * Disaster Coverage Coordination API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
@@ -17,18 +17,19 @@ import type {
 } from "@tanstack/react-query";
 
 import type {
-  CreateNgoBody,
-  CreateZoneBody,
-  DashboardSummary,
+  Area,
+  AreaDetail,
+  ClaimAreaBody,
+  ClaimAreaResponse,
+  CreateAreaBody,
   ErrorResponse,
   HealthStatus,
-  ListZonesParams,
+  ListAreasParams,
   Ngo,
-  NgoActivity,
-  UpdateNgoBody,
-  UpdateZoneBody,
-  Zone,
-  ZoneStatusCount,
+  RegisterNgoBody,
+  Stats,
+  UnclaimAreaBody,
+  UpdateAreaBody,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -41,7 +42,6 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 /**
- * Returns server health status
  * @summary Health check
  */
 export const getHealthCheckUrl = () => {
@@ -117,6 +117,692 @@ export function useHealthCheck<
 }
 
 /**
+ * @summary List all disaster areas
+ */
+export const getListAreasUrl = (params?: ListAreasParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/areas?${stringifiedParams}`
+    : `/api/areas`;
+};
+
+export const listAreas = async (
+  params?: ListAreasParams,
+  options?: RequestInit,
+): Promise<Area[]> => {
+  return customFetch<Area[]>(getListAreasUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAreasQueryKey = (params?: ListAreasParams) => {
+  return [`/api/areas`, ...(params ? [params] : [])] as const;
+};
+
+export const getListAreasQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAreas>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListAreasParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAreas>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAreasQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listAreas>>> = ({
+    signal,
+  }) => listAreas(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAreas>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAreasQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAreas>>
+>;
+export type ListAreasQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all disaster areas
+ */
+
+export function useListAreas<
+  TData = Awaited<ReturnType<typeof listAreas>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: ListAreasParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof listAreas>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAreasQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a new disaster area
+ */
+export const getCreateAreaUrl = () => {
+  return `/api/areas`;
+};
+
+export const createArea = async (
+  createAreaBody: CreateAreaBody,
+  options?: RequestInit,
+): Promise<Area> => {
+  return customFetch<Area>(getCreateAreaUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createAreaBody),
+  });
+};
+
+export const getCreateAreaMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createArea>>,
+    TError,
+    { data: BodyType<CreateAreaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createArea>>,
+  TError,
+  { data: BodyType<CreateAreaBody> },
+  TContext
+> => {
+  const mutationKey = ["createArea"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createArea>>,
+    { data: BodyType<CreateAreaBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createArea(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateAreaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createArea>>
+>;
+export type CreateAreaMutationBody = BodyType<CreateAreaBody>;
+export type CreateAreaMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Create a new disaster area
+ */
+export const useCreateArea = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createArea>>,
+    TError,
+    { data: BodyType<CreateAreaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createArea>>,
+  TError,
+  { data: BodyType<CreateAreaBody> },
+  TContext
+> => {
+  return useMutation(getCreateAreaMutationOptions(options));
+};
+
+/**
+ * @summary Get a single area with its NGO claims
+ */
+export const getGetAreaUrl = (id: number) => {
+  return `/api/areas/${id}`;
+};
+
+export const getArea = async (
+  id: number,
+  options?: RequestInit,
+): Promise<AreaDetail> => {
+  return customFetch<AreaDetail>(getGetAreaUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAreaQueryKey = (id: number) => {
+  return [`/api/areas/${id}`] as const;
+};
+
+export const getGetAreaQueryOptions = <
+  TData = Awaited<ReturnType<typeof getArea>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getArea>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAreaQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getArea>>> = ({
+    signal,
+  }) => getArea(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<Awaited<ReturnType<typeof getArea>>, TError, TData> & {
+    queryKey: QueryKey;
+  };
+};
+
+export type GetAreaQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getArea>>
+>;
+export type GetAreaQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get a single area with its NGO claims
+ */
+
+export function useGetArea<
+  TData = Awaited<ReturnType<typeof getArea>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  id: number,
+  options?: {
+    query?: UseQueryOptions<Awaited<ReturnType<typeof getArea>>, TError, TData>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAreaQueryOptions(id, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update area details
+ */
+export const getUpdateAreaUrl = (id: number) => {
+  return `/api/areas/${id}`;
+};
+
+export const updateArea = async (
+  id: number,
+  updateAreaBody: UpdateAreaBody,
+  options?: RequestInit,
+): Promise<Area> => {
+  return customFetch<Area>(getUpdateAreaUrl(id), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateAreaBody),
+  });
+};
+
+export const getUpdateAreaMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateArea>>,
+    TError,
+    { id: number; data: BodyType<UpdateAreaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateArea>>,
+  TError,
+  { id: number; data: BodyType<UpdateAreaBody> },
+  TContext
+> => {
+  const mutationKey = ["updateArea"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateArea>>,
+    { id: number; data: BodyType<UpdateAreaBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateArea(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateAreaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateArea>>
+>;
+export type UpdateAreaMutationBody = BodyType<UpdateAreaBody>;
+export type UpdateAreaMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Update area details
+ */
+export const useUpdateArea = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateArea>>,
+    TError,
+    { id: number; data: BodyType<UpdateAreaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateArea>>,
+  TError,
+  { id: number; data: BodyType<UpdateAreaBody> },
+  TContext
+> => {
+  return useMutation(getUpdateAreaMutationOptions(options));
+};
+
+/**
+ * @summary Delete a disaster area
+ */
+export const getDeleteAreaUrl = (id: number) => {
+  return `/api/areas/${id}`;
+};
+
+export const deleteArea = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteAreaUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteAreaMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteArea>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteArea>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteArea"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteArea>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteArea(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAreaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteArea>>
+>;
+
+export type DeleteAreaMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Delete a disaster area
+ */
+export const useDeleteArea = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteArea>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteArea>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteAreaMutationOptions(options));
+};
+
+/**
+ * @summary NGO claims a disaster area
+ */
+export const getClaimAreaUrl = () => {
+  return `/api/claim-area`;
+};
+
+export const claimArea = async (
+  claimAreaBody: ClaimAreaBody,
+  options?: RequestInit,
+): Promise<ClaimAreaResponse> => {
+  return customFetch<ClaimAreaResponse>(getClaimAreaUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(claimAreaBody),
+  });
+};
+
+export const getClaimAreaMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof claimArea>>,
+    TError,
+    { data: BodyType<ClaimAreaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof claimArea>>,
+  TError,
+  { data: BodyType<ClaimAreaBody> },
+  TContext
+> => {
+  const mutationKey = ["claimArea"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof claimArea>>,
+    { data: BodyType<ClaimAreaBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return claimArea(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ClaimAreaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof claimArea>>
+>;
+export type ClaimAreaMutationBody = BodyType<ClaimAreaBody>;
+export type ClaimAreaMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary NGO claims a disaster area
+ */
+export const useClaimArea = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof claimArea>>,
+    TError,
+    { data: BodyType<ClaimAreaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof claimArea>>,
+  TError,
+  { data: BodyType<ClaimAreaBody> },
+  TContext
+> => {
+  return useMutation(getClaimAreaMutationOptions(options));
+};
+
+/**
+ * @summary NGO releases a claim on an area
+ */
+export const getUnclaimAreaUrl = () => {
+  return `/api/unclaim-area`;
+};
+
+export const unclaimArea = async (
+  unclaimAreaBody: UnclaimAreaBody,
+  options?: RequestInit,
+): Promise<Area> => {
+  return customFetch<Area>(getUnclaimAreaUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(unclaimAreaBody),
+  });
+};
+
+export const getUnclaimAreaMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unclaimArea>>,
+    TError,
+    { data: BodyType<UnclaimAreaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unclaimArea>>,
+  TError,
+  { data: BodyType<UnclaimAreaBody> },
+  TContext
+> => {
+  const mutationKey = ["unclaimArea"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unclaimArea>>,
+    { data: BodyType<UnclaimAreaBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return unclaimArea(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnclaimAreaMutationResult = NonNullable<
+  Awaited<ReturnType<typeof unclaimArea>>
+>;
+export type UnclaimAreaMutationBody = BodyType<UnclaimAreaBody>;
+export type UnclaimAreaMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary NGO releases a claim on an area
+ */
+export const useUnclaimArea = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unclaimArea>>,
+    TError,
+    { data: BodyType<UnclaimAreaBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof unclaimArea>>,
+  TError,
+  { data: BodyType<UnclaimAreaBody> },
+  TContext
+> => {
+  return useMutation(getUnclaimAreaMutationOptions(options));
+};
+
+/**
+ * @summary Register a new NGO
+ */
+export const getRegisterNgoUrl = () => {
+  return `/api/register-ngo`;
+};
+
+export const registerNgo = async (
+  registerNgoBody: RegisterNgoBody,
+  options?: RequestInit,
+): Promise<Ngo> => {
+  return customFetch<Ngo>(getRegisterNgoUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(registerNgoBody),
+  });
+};
+
+export const getRegisterNgoMutationOptions = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerNgo>>,
+    TError,
+    { data: BodyType<RegisterNgoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof registerNgo>>,
+  TError,
+  { data: BodyType<RegisterNgoBody> },
+  TContext
+> => {
+  const mutationKey = ["registerNgo"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof registerNgo>>,
+    { data: BodyType<RegisterNgoBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return registerNgo(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegisterNgoMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registerNgo>>
+>;
+export type RegisterNgoMutationBody = BodyType<RegisterNgoBody>;
+export type RegisterNgoMutationError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Register a new NGO
+ */
+export const useRegisterNgo = <
+  TError = ErrorType<ErrorResponse>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerNgo>>,
+    TError,
+    { data: BodyType<RegisterNgoBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof registerNgo>>,
+  TError,
+  { data: BodyType<RegisterNgoBody> },
+  TContext
+> => {
+  return useMutation(getRegisterNgoMutationOptions(options));
+};
+
+/**
  * @summary List all NGOs
  */
 export const getListNgosUrl = () => {
@@ -180,92 +866,6 @@ export function useListNgos<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
-
-/**
- * @summary Register a new NGO
- */
-export const getCreateNgoUrl = () => {
-  return `/api/ngos`;
-};
-
-export const createNgo = async (
-  createNgoBody: CreateNgoBody,
-  options?: RequestInit,
-): Promise<Ngo> => {
-  return customFetch<Ngo>(getCreateNgoUrl(), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(createNgoBody),
-  });
-};
-
-export const getCreateNgoMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createNgo>>,
-    TError,
-    { data: BodyType<CreateNgoBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof createNgo>>,
-  TError,
-  { data: BodyType<CreateNgoBody> },
-  TContext
-> => {
-  const mutationKey = ["createNgo"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createNgo>>,
-    { data: BodyType<CreateNgoBody> }
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return createNgo(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type CreateNgoMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createNgo>>
->;
-export type CreateNgoMutationBody = BodyType<CreateNgoBody>;
-export type CreateNgoMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Register a new NGO
- */
-export const useCreateNgo = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createNgo>>,
-    TError,
-    { data: BodyType<CreateNgoBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof createNgo>>,
-  TError,
-  { data: BodyType<CreateNgoBody> },
-  TContext
-> => {
-  return useMutation(getCreateNgoMutationOptions(options));
-};
 
 /**
  * @summary Get a single NGO
@@ -341,93 +941,6 @@ export function useGetNgo<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
-
-/**
- * @summary Update NGO details
- */
-export const getUpdateNgoUrl = (id: number) => {
-  return `/api/ngos/${id}`;
-};
-
-export const updateNgo = async (
-  id: number,
-  updateNgoBody: UpdateNgoBody,
-  options?: RequestInit,
-): Promise<Ngo> => {
-  return customFetch<Ngo>(getUpdateNgoUrl(id), {
-    ...options,
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(updateNgoBody),
-  });
-};
-
-export const getUpdateNgoMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateNgo>>,
-    TError,
-    { id: number; data: BodyType<UpdateNgoBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateNgo>>,
-  TError,
-  { id: number; data: BodyType<UpdateNgoBody> },
-  TContext
-> => {
-  const mutationKey = ["updateNgo"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateNgo>>,
-    { id: number; data: BodyType<UpdateNgoBody> }
-  > = (props) => {
-    const { id, data } = props ?? {};
-
-    return updateNgo(id, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateNgoMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateNgo>>
->;
-export type UpdateNgoMutationBody = BodyType<UpdateNgoBody>;
-export type UpdateNgoMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Update NGO details
- */
-export const useUpdateNgo = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateNgo>>,
-    TError,
-    { id: number; data: BodyType<UpdateNgoBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof updateNgo>>,
-  TError,
-  { id: number; data: BodyType<UpdateNgoBody> },
-  TContext
-> => {
-  return useMutation(getUpdateNgoMutationOptions(options));
-};
 
 /**
  * @summary Delete an NGO
@@ -514,91 +1027,62 @@ export const useDeleteNgo = <
 };
 
 /**
- * @summary List all claimed zones
+ * @summary Get dashboard statistics
  */
-export const getListZonesUrl = (params?: ListZonesParams) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? "null" : value.toString());
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0
-    ? `/api/zones?${stringifiedParams}`
-    : `/api/zones`;
+export const getGetStatsUrl = () => {
+  return `/api/stats`;
 };
 
-export const listZones = async (
-  params?: ListZonesParams,
-  options?: RequestInit,
-): Promise<Zone[]> => {
-  return customFetch<Zone[]>(getListZonesUrl(params), {
+export const getStats = async (options?: RequestInit): Promise<Stats> => {
+  return customFetch<Stats>(getGetStatsUrl(), {
     ...options,
     method: "GET",
   });
 };
 
-export const getListZonesQueryKey = (params?: ListZonesParams) => {
-  return [`/api/zones`, ...(params ? [params] : [])] as const;
+export const getGetStatsQueryKey = () => {
+  return [`/api/stats`] as const;
 };
 
-export const getListZonesQueryOptions = <
-  TData = Awaited<ReturnType<typeof listZones>>,
+export const getGetStatsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStats>>,
   TError = ErrorType<unknown>,
->(
-  params?: ListZonesParams,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof listZones>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getListZonesQueryKey(params);
+  const queryKey = queryOptions?.queryKey ?? getGetStatsQueryKey();
 
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof listZones>>> = ({
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStats>>> = ({
     signal,
-  }) => listZones(params, { signal, ...requestOptions });
+  }) => getStats({ signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof listZones>>,
+    Awaited<ReturnType<typeof getStats>>,
     TError,
     TData
   > & { queryKey: QueryKey };
 };
 
-export type ListZonesQueryResult = NonNullable<
-  Awaited<ReturnType<typeof listZones>>
+export type GetStatsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getStats>>
 >;
-export type ListZonesQueryError = ErrorType<unknown>;
+export type GetStatsQueryError = ErrorType<unknown>;
 
 /**
- * @summary List all claimed zones
+ * @summary Get dashboard statistics
  */
 
-export function useListZones<
-  TData = Awaited<ReturnType<typeof listZones>>,
+export function useGetStats<
+  TData = Awaited<ReturnType<typeof getStats>>,
   TError = ErrorType<unknown>,
->(
-  params?: ListZonesParams,
-  options?: {
-    query?: UseQueryOptions<
-      Awaited<ReturnType<typeof listZones>>,
-      TError,
-      TData
-    >;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getListZonesQueryOptions(params, options);
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getStats>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetStatsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;
@@ -608,365 +1092,31 @@ export function useListZones<
 }
 
 /**
- * @summary Claim a new zone
+ * @summary Get high priority areas (RED status — 0 NGOs)
  */
-export const getCreateZoneUrl = () => {
-  return `/api/zones`;
+export const getGetPriorityAreasUrl = () => {
+  return `/api/stats/priority-areas`;
 };
 
-export const createZone = async (
-  createZoneBody: CreateZoneBody,
+export const getPriorityAreas = async (
   options?: RequestInit,
-): Promise<Zone> => {
-  return customFetch<Zone>(getCreateZoneUrl(), {
-    ...options,
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(createZoneBody),
-  });
-};
-
-export const getCreateZoneMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createZone>>,
-    TError,
-    { data: BodyType<CreateZoneBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof createZone>>,
-  TError,
-  { data: BodyType<CreateZoneBody> },
-  TContext
-> => {
-  const mutationKey = ["createZone"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof createZone>>,
-    { data: BodyType<CreateZoneBody> }
-  > = (props) => {
-    const { data } = props ?? {};
-
-    return createZone(data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type CreateZoneMutationResult = NonNullable<
-  Awaited<ReturnType<typeof createZone>>
->;
-export type CreateZoneMutationBody = BodyType<CreateZoneBody>;
-export type CreateZoneMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Claim a new zone
- */
-export const useCreateZone = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof createZone>>,
-    TError,
-    { data: BodyType<CreateZoneBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof createZone>>,
-  TError,
-  { data: BodyType<CreateZoneBody> },
-  TContext
-> => {
-  return useMutation(getCreateZoneMutationOptions(options));
-};
-
-/**
- * @summary Get a single zone
- */
-export const getGetZoneUrl = (id: number) => {
-  return `/api/zones/${id}`;
-};
-
-export const getZone = async (
-  id: number,
-  options?: RequestInit,
-): Promise<Zone> => {
-  return customFetch<Zone>(getGetZoneUrl(id), {
+): Promise<Area[]> => {
+  return customFetch<Area[]>(getGetPriorityAreasUrl(), {
     ...options,
     method: "GET",
   });
 };
 
-export const getGetZoneQueryKey = (id: number) => {
-  return [`/api/zones/${id}`] as const;
+export const getGetPriorityAreasQueryKey = () => {
+  return [`/api/stats/priority-areas`] as const;
 };
 
-export const getGetZoneQueryOptions = <
-  TData = Awaited<ReturnType<typeof getZone>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  id: number,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof getZone>>, TError, TData>;
-    request?: SecondParameter<typeof customFetch>;
-  },
-) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetZoneQueryKey(id);
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getZone>>> = ({
-    signal,
-  }) => getZone(id, { signal, ...requestOptions });
-
-  return {
-    queryKey,
-    queryFn,
-    enabled: !!id,
-    ...queryOptions,
-  } as UseQueryOptions<Awaited<ReturnType<typeof getZone>>, TError, TData> & {
-    queryKey: QueryKey;
-  };
-};
-
-export type GetZoneQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getZone>>
->;
-export type GetZoneQueryError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Get a single zone
- */
-
-export function useGetZone<
-  TData = Awaited<ReturnType<typeof getZone>>,
-  TError = ErrorType<ErrorResponse>,
->(
-  id: number,
-  options?: {
-    query?: UseQueryOptions<Awaited<ReturnType<typeof getZone>>, TError, TData>;
-    request?: SecondParameter<typeof customFetch>;
-  },
-): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetZoneQueryOptions(id, options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Update a zone
- */
-export const getUpdateZoneUrl = (id: number) => {
-  return `/api/zones/${id}`;
-};
-
-export const updateZone = async (
-  id: number,
-  updateZoneBody: UpdateZoneBody,
-  options?: RequestInit,
-): Promise<Zone> => {
-  return customFetch<Zone>(getUpdateZoneUrl(id), {
-    ...options,
-    method: "PATCH",
-    headers: { "Content-Type": "application/json", ...options?.headers },
-    body: JSON.stringify(updateZoneBody),
-  });
-};
-
-export const getUpdateZoneMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateZone>>,
-    TError,
-    { id: number; data: BodyType<UpdateZoneBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof updateZone>>,
-  TError,
-  { id: number; data: BodyType<UpdateZoneBody> },
-  TContext
-> => {
-  const mutationKey = ["updateZone"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof updateZone>>,
-    { id: number; data: BodyType<UpdateZoneBody> }
-  > = (props) => {
-    const { id, data } = props ?? {};
-
-    return updateZone(id, data, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateZoneMutationResult = NonNullable<
-  Awaited<ReturnType<typeof updateZone>>
->;
-export type UpdateZoneMutationBody = BodyType<UpdateZoneBody>;
-export type UpdateZoneMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Update a zone
- */
-export const useUpdateZone = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof updateZone>>,
-    TError,
-    { id: number; data: BodyType<UpdateZoneBody> },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof updateZone>>,
-  TError,
-  { id: number; data: BodyType<UpdateZoneBody> },
-  TContext
-> => {
-  return useMutation(getUpdateZoneMutationOptions(options));
-};
-
-/**
- * @summary Release a zone claim
- */
-export const getDeleteZoneUrl = (id: number) => {
-  return `/api/zones/${id}`;
-};
-
-export const deleteZone = async (
-  id: number,
-  options?: RequestInit,
-): Promise<void> => {
-  return customFetch<void>(getDeleteZoneUrl(id), {
-    ...options,
-    method: "DELETE",
-  });
-};
-
-export const getDeleteZoneMutationOptions = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteZone>>,
-    TError,
-    { id: number },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationOptions<
-  Awaited<ReturnType<typeof deleteZone>>,
-  TError,
-  { id: number },
-  TContext
-> => {
-  const mutationKey = ["deleteZone"];
-  const { mutation: mutationOptions, request: requestOptions } = options
-    ? options.mutation &&
-      "mutationKey" in options.mutation &&
-      options.mutation.mutationKey
-      ? options
-      : { ...options, mutation: { ...options.mutation, mutationKey } }
-    : { mutation: { mutationKey }, request: undefined };
-
-  const mutationFn: MutationFunction<
-    Awaited<ReturnType<typeof deleteZone>>,
-    { id: number }
-  > = (props) => {
-    const { id } = props ?? {};
-
-    return deleteZone(id, requestOptions);
-  };
-
-  return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteZoneMutationResult = NonNullable<
-  Awaited<ReturnType<typeof deleteZone>>
->;
-
-export type DeleteZoneMutationError = ErrorType<ErrorResponse>;
-
-/**
- * @summary Release a zone claim
- */
-export const useDeleteZone = <
-  TError = ErrorType<ErrorResponse>,
-  TContext = unknown,
->(options?: {
-  mutation?: UseMutationOptions<
-    Awaited<ReturnType<typeof deleteZone>>,
-    TError,
-    { id: number },
-    TContext
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseMutationResult<
-  Awaited<ReturnType<typeof deleteZone>>,
-  TError,
-  { id: number },
-  TContext
-> => {
-  return useMutation(getDeleteZoneMutationOptions(options));
-};
-
-/**
- * @summary Get dashboard summary stats
- */
-export const getGetDashboardSummaryUrl = () => {
-  return `/api/dashboard/summary`;
-};
-
-export const getDashboardSummary = async (
-  options?: RequestInit,
-): Promise<DashboardSummary> => {
-  return customFetch<DashboardSummary>(getGetDashboardSummaryUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetDashboardSummaryQueryKey = () => {
-  return [`/api/dashboard/summary`] as const;
-};
-
-export const getGetDashboardSummaryQueryOptions = <
-  TData = Awaited<ReturnType<typeof getDashboardSummary>>,
+export const getGetPriorityAreasQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPriorityAreas>>,
   TError = ErrorType<unknown>,
 >(options?: {
   query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getDashboardSummary>>,
+    Awaited<ReturnType<typeof getPriorityAreas>>,
     TError,
     TData
   >;
@@ -974,191 +1124,40 @@ export const getGetDashboardSummaryQueryOptions = <
 }) => {
   const { query: queryOptions, request: requestOptions } = options ?? {};
 
-  const queryKey = queryOptions?.queryKey ?? getGetDashboardSummaryQueryKey();
+  const queryKey = queryOptions?.queryKey ?? getGetPriorityAreasQueryKey();
 
   const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getDashboardSummary>>
-  > = ({ signal }) => getDashboardSummary({ signal, ...requestOptions });
+    Awaited<ReturnType<typeof getPriorityAreas>>
+  > = ({ signal }) => getPriorityAreas({ signal, ...requestOptions });
 
   return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getDashboardSummary>>,
+    Awaited<ReturnType<typeof getPriorityAreas>>,
     TError,
     TData
   > & { queryKey: QueryKey };
 };
 
-export type GetDashboardSummaryQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getDashboardSummary>>
+export type GetPriorityAreasQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPriorityAreas>>
 >;
-export type GetDashboardSummaryQueryError = ErrorType<unknown>;
+export type GetPriorityAreasQueryError = ErrorType<unknown>;
 
 /**
- * @summary Get dashboard summary stats
+ * @summary Get high priority areas (RED status — 0 NGOs)
  */
 
-export function useGetDashboardSummary<
-  TData = Awaited<ReturnType<typeof getDashboardSummary>>,
+export function useGetPriorityAreas<
+  TData = Awaited<ReturnType<typeof getPriorityAreas>>,
   TError = ErrorType<unknown>,
 >(options?: {
   query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getDashboardSummary>>,
+    Awaited<ReturnType<typeof getPriorityAreas>>,
     TError,
     TData
   >;
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetDashboardSummaryQueryOptions(options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Count of zones by status
- */
-export const getGetZoneStatusBreakdownUrl = () => {
-  return `/api/dashboard/zone-status-breakdown`;
-};
-
-export const getZoneStatusBreakdown = async (
-  options?: RequestInit,
-): Promise<ZoneStatusCount[]> => {
-  return customFetch<ZoneStatusCount[]>(getGetZoneStatusBreakdownUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetZoneStatusBreakdownQueryKey = () => {
-  return [`/api/dashboard/zone-status-breakdown`] as const;
-};
-
-export const getGetZoneStatusBreakdownQueryOptions = <
-  TData = Awaited<ReturnType<typeof getZoneStatusBreakdown>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getZoneStatusBreakdown>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey =
-    queryOptions?.queryKey ?? getGetZoneStatusBreakdownQueryKey();
-
-  const queryFn: QueryFunction<
-    Awaited<ReturnType<typeof getZoneStatusBreakdown>>
-  > = ({ signal }) => getZoneStatusBreakdown({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getZoneStatusBreakdown>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type GetZoneStatusBreakdownQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getZoneStatusBreakdown>>
->;
-export type GetZoneStatusBreakdownQueryError = ErrorType<unknown>;
-
-/**
- * @summary Count of zones by status
- */
-
-export function useGetZoneStatusBreakdown<
-  TData = Awaited<ReturnType<typeof getZoneStatusBreakdown>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getZoneStatusBreakdown>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetZoneStatusBreakdownQueryOptions(options);
-
-  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
-    queryKey: QueryKey;
-  };
-
-  return { ...query, queryKey: queryOptions.queryKey };
-}
-
-/**
- * @summary Recent NGO activity and zone claims
- */
-export const getGetNgoActivityUrl = () => {
-  return `/api/dashboard/ngo-activity`;
-};
-
-export const getNgoActivity = async (
-  options?: RequestInit,
-): Promise<NgoActivity[]> => {
-  return customFetch<NgoActivity[]>(getGetNgoActivityUrl(), {
-    ...options,
-    method: "GET",
-  });
-};
-
-export const getGetNgoActivityQueryKey = () => {
-  return [`/api/dashboard/ngo-activity`] as const;
-};
-
-export const getGetNgoActivityQueryOptions = <
-  TData = Awaited<ReturnType<typeof getNgoActivity>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getNgoActivity>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}) => {
-  const { query: queryOptions, request: requestOptions } = options ?? {};
-
-  const queryKey = queryOptions?.queryKey ?? getGetNgoActivityQueryKey();
-
-  const queryFn: QueryFunction<Awaited<ReturnType<typeof getNgoActivity>>> = ({
-    signal,
-  }) => getNgoActivity({ signal, ...requestOptions });
-
-  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
-    Awaited<ReturnType<typeof getNgoActivity>>,
-    TError,
-    TData
-  > & { queryKey: QueryKey };
-};
-
-export type GetNgoActivityQueryResult = NonNullable<
-  Awaited<ReturnType<typeof getNgoActivity>>
->;
-export type GetNgoActivityQueryError = ErrorType<unknown>;
-
-/**
- * @summary Recent NGO activity and zone claims
- */
-
-export function useGetNgoActivity<
-  TData = Awaited<ReturnType<typeof getNgoActivity>>,
-  TError = ErrorType<unknown>,
->(options?: {
-  query?: UseQueryOptions<
-    Awaited<ReturnType<typeof getNgoActivity>>,
-    TError,
-    TData
-  >;
-  request?: SecondParameter<typeof customFetch>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-  const queryOptions = getGetNgoActivityQueryOptions(options);
+  const queryOptions = getGetPriorityAreasQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

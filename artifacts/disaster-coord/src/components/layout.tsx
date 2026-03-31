@@ -1,7 +1,7 @@
 import React from "react";
 import { Link, useLocation } from "wouter";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider } from "@/components/ui/sidebar";
-import { Map, Users, LayoutDashboard, FlagTriangleRight, ShieldAlert } from "lucide-react";
+import { Map, Users, LayoutDashboard, AlertTriangle, ShieldAlert, Globe } from "lucide-react";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -37,6 +37,22 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={location === "/map"}>
+                      <Link href="/map" className="flex items-center gap-3 px-6 py-2.5 transition-colors">
+                        <Globe className="h-4 w-4" />
+                        <span className="font-medium">Coverage Map</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild isActive={location.startsWith("/areas")}>
+                      <Link href="/areas" className="flex items-center gap-3 px-6 py-2.5 transition-colors">
+                        <Map className="h-4 w-4" />
+                        <span className="font-medium">Disaster Areas</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                  <SidebarMenuItem>
                     <SidebarMenuButton asChild isActive={location.startsWith("/ngos")}>
                       <Link href="/ngos" className="flex items-center gap-3 px-6 py-2.5 transition-colors">
                         <Users className="h-4 w-4" />
@@ -45,10 +61,10 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                   <SidebarMenuItem>
-                    <SidebarMenuButton asChild isActive={location.startsWith("/zones")}>
-                      <Link href="/zones" className="flex items-center gap-3 px-6 py-2.5 transition-colors">
-                        <FlagTriangleRight className="h-4 w-4" />
-                        <span className="font-medium">Zone Claims</span>
+                    <SidebarMenuButton asChild isActive={location === "/priority"}>
+                      <Link href="/priority" className="flex items-center gap-3 px-6 py-2.5 transition-colors">
+                        <AlertTriangle className="h-4 w-4" />
+                        <span className="font-medium">Priority Zones</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

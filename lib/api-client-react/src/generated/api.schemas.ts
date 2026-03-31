@@ -3,7 +3,7 @@
  * Do not edit manually.
  * Api
  * Disaster Coverage Coordination API
- * OpenAPI spec version: 0.1.0
+ * OpenAPI spec version: 0.2.0
  */
 export interface HealthStatus {
   status: string;
@@ -13,134 +13,123 @@ export interface ErrorResponse {
   error: string;
 }
 
+export interface Area {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  population: number;
+  disasterType: string;
+  ngoCount: number;
+  /** RED (0 NGOs), YELLOW (1-2 NGOs), GREEN (3+ NGOs) */
+  status: string;
+  /** @nullable */
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AreaClaim {
+  id: number;
+  areaId: number;
+  ngoId: number;
+  ngoName: string;
+  ngoContact: string;
+  ngoResources: string;
+  ngoColor: string;
+  claimedAt: string;
+}
+
+export interface AreaDetail {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  population: number;
+  disasterType: string;
+  ngoCount: number;
+  status: string;
+  /** @nullable */
+  description: string | null;
+  createdAt: string;
+  updatedAt: string;
+  claims: AreaClaim[];
+}
+
+export interface CreateAreaBody {
+  name: string;
+  latitude: number;
+  longitude: number;
+  population: number;
+  disasterType: string;
+  /** @nullable */
+  description?: string | null;
+}
+
+export interface UpdateAreaBody {
+  name?: string;
+  latitude?: number;
+  longitude?: number;
+  population?: number;
+  disasterType?: string;
+  /** @nullable */
+  description?: string | null;
+}
+
+export interface RegisterNgoBody {
+  name: string;
+  contact: string;
+  resources: string;
+  color: string;
+}
+
 export interface Ngo {
   id: number;
   name: string;
-  contactEmail: string;
-  /** @nullable */
-  contactPhone: string | null;
-  focusAreas: string;
-  /** @nullable */
-  description: string | null;
-  /** @nullable */
-  website: string | null;
+  contact: string;
+  resources: string;
   color: string;
-  status: string;
+  claimCount: number;
   createdAt: string;
-  updatedAt: string;
 }
 
-export interface CreateNgoBody {
-  name: string;
-  contactEmail: string;
-  /** @nullable */
-  contactPhone?: string | null;
-  focusAreas: string;
-  /** @nullable */
-  description?: string | null;
-  /** @nullable */
-  website?: string | null;
-  color: string;
-}
-
-export interface UpdateNgoBody {
-  name?: string;
-  contactEmail?: string;
-  /** @nullable */
-  contactPhone?: string | null;
-  focusAreas?: string;
-  /** @nullable */
-  description?: string | null;
-  /** @nullable */
-  website?: string | null;
-  color?: string;
-  status?: string;
-}
-
-export interface Zone {
-  id: number;
+export interface ClaimAreaBody {
+  areaId: number;
   ngoId: number;
-  ngoName: string;
-  ngoColor: string;
-  name: string;
-  /** @nullable */
-  description: string | null;
-  status: string;
-  disasterType: string;
-  centerLat: number;
-  centerLng: number;
-  radiusKm: number;
-  /** @nullable */
-  populationAffected: number | null;
-  /** @nullable */
-  notes: string | null;
-  createdAt: string;
-  updatedAt: string;
 }
 
-export interface CreateZoneBody {
+export interface UnclaimAreaBody {
+  areaId: number;
   ngoId: number;
-  name: string;
-  /** @nullable */
-  description?: string | null;
-  status: string;
-  disasterType: string;
-  centerLat: number;
-  centerLng: number;
-  radiusKm: number;
-  /** @nullable */
-  populationAffected?: number | null;
-  /** @nullable */
-  notes?: string | null;
 }
 
-export interface UpdateZoneBody {
-  ngoId?: number;
-  name?: string;
-  /** @nullable */
-  description?: string | null;
-  status?: string;
-  disasterType?: string;
-  centerLat?: number;
-  centerLng?: number;
-  radiusKm?: number;
-  /** @nullable */
-  populationAffected?: number | null;
-  /** @nullable */
-  notes?: string | null;
-}
-
-export interface DashboardSummary {
-  totalNgos: number;
-  activeNgos: number;
-  totalZones: number;
-  activeZones: number;
-  totalPopulationCovered: number;
-  coverageGaps: number;
-}
-
-export interface ZoneStatusCount {
-  status: string;
-  count: number;
-}
-
-export interface NgoActivity {
-  ngoId: number;
-  ngoName: string;
-  ngoColor: string;
-  zoneCount: number;
-  activeZones: number;
-  populationCovered: number;
-  lastActivity: string;
-}
-
-export type ListZonesParams = {
+export interface ClaimAreaResponse {
+  area: Area;
   /**
+   * Warning message if area already has sufficient coverage
    * @nullable
    */
-  ngoId?: number | null;
+  warning: string | null;
+}
+
+export interface Stats {
+  totalAreas: number;
+  totalNgos: number;
+  redZones: number;
+  yellowZones: number;
+  greenZones: number;
+  totalPopulation: number;
+  coveredPopulation: number;
+  highPriorityCount: number;
+}
+
+export type ListAreasParams = {
   /**
    * @nullable
    */
   status?: string | null;
+  /**
+   * @nullable
+   */
+  disasterType?: string | null;
 };

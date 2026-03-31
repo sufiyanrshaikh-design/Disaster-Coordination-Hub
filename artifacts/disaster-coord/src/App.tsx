@@ -3,22 +3,18 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppLayout } from "@/components/layout";
-import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
-import Ngos from "@/pages/ngos";
-import NgoRegister from "@/pages/ngo-register";
-import NgoDetail from "@/pages/ngo-detail";
-import Zones from "@/pages/zones";
-import ZoneClaim from "@/pages/zone-claim";
-import ZoneDetail from "@/pages/zone-detail";
+import NotFound from "@/pages/not-found";
+import MapPage from "@/pages/map";
+import AreasPage from "@/pages/areas";
+import AreaNewPage from "@/pages/area-new";
+import AreaDetailPage from "@/pages/area-detail";
+import NgosPage from "@/pages/ngos";
+import NgoRegisterPage from "@/pages/ngo-register";
+import PriorityPage from "@/pages/priority";
 
 const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      retry: false,
-    },
-  },
+  defaultOptions: { queries: { refetchOnWindowFocus: false, retry: false } },
 });
 
 function Router() {
@@ -26,12 +22,13 @@ function Router() {
     <AppLayout>
       <Switch>
         <Route path="/" component={Dashboard} />
-        <Route path="/ngos" component={Ngos} />
-        <Route path="/ngos/register" component={NgoRegister} />
-        <Route path="/ngos/:id" component={NgoDetail} />
-        <Route path="/zones" component={Zones} />
-        <Route path="/zones/claim" component={ZoneClaim} />
-        <Route path="/zones/:id" component={ZoneDetail} />
+        <Route path="/map" component={MapPage} />
+        <Route path="/areas" component={AreasPage} />
+        <Route path="/areas/new" component={AreaNewPage} />
+        <Route path="/areas/:id" component={AreaDetailPage} />
+        <Route path="/ngos" component={NgosPage} />
+        <Route path="/ngos/register" component={NgoRegisterPage} />
+        <Route path="/priority" component={PriorityPage} />
         <Route component={NotFound} />
       </Switch>
     </AppLayout>
