@@ -1,15 +1,21 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Disaster Coverage Coordination API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: ngos
+    description: NGO registration and management
+  - name: zones
+    description: Geographic zone claiming and management
+  - name: dashboard
+    description: Dashboard and summary data
+
 paths:
   /healthz:
     get:
@@ -24,6 +30,283 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /ngos:
+    get:
+      operationId: listNgos
+      tags: [ngos]
+      summary: List all NGOs
+      responses:
+        "200":
+          description: List of NGOs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Ngo"
+    post:
+      operationId: createNgo
+      tags: [ngos]
+      summary: Register a new NGO
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNgoBody"
+      responses:
+        "201":
+          description: NGO created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ngo"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /ngos/{id}:
+    get:
+      operationId: getNgo
+      tags: [ngos]
+      summary: Get a single NGO
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: NGO details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ngo"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateNgo
+      tags: [ngos]
+      summary: Update NGO details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateNgoBody"
+      responses:
+        "200":
+          description: Updated NGO
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ngo"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteNgo
+      tags: [ngos]
+      summary: Delete an NGO
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /zones:
+    get:
+      operationId: listZones
+      tags: [zones]
+      summary: List all claimed zones
+      parameters:
+        - name: ngoId
+          in: query
+          required: false
+          schema:
+            type: ["integer", "null"]
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: ["string", "null"]
+      responses:
+        "200":
+          description: List of zones
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Zone"
+    post:
+      operationId: createZone
+      tags: [zones]
+      summary: Claim a new zone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateZoneBody"
+      responses:
+        "201":
+          description: Zone claimed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+        "400":
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /zones/{id}:
+    get:
+      operationId: getZone
+      tags: [zones]
+      summary: Get a single zone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Zone details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateZone
+      tags: [zones]
+      summary: Update a zone
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateZoneBody"
+      responses:
+        "200":
+          description: Updated zone
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Zone"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteZone
+      tags: [zones]
+      summary: Release a zone claim
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard summary stats
+      responses:
+        "200":
+          description: Summary data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/zone-status-breakdown:
+    get:
+      operationId: getZoneStatusBreakdown
+      tags: [dashboard]
+      summary: Count of zones by status
+      responses:
+        "200":
+          description: Zone status breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ZoneStatusCount"
+
+  /dashboard/ngo-activity:
+    get:
+      operationId: getNgoActivity
+      tags: [dashboard]
+      summary: Recent NGO activity and zone claims
+      responses:
+        "200":
+          description: NGO activity list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NgoActivity"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +317,262 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Ngo:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        contactEmail:
+          type: string
+        contactPhone:
+          type: ["string", "null"]
+        focusAreas:
+          type: string
+        description:
+          type: ["string", "null"]
+        website:
+          type: ["string", "null"]
+        color:
+          type: string
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - contactEmail
+        - contactPhone
+        - focusAreas
+        - description
+        - website
+        - color
+        - status
+        - createdAt
+        - updatedAt
+
+    CreateNgoBody:
+      type: object
+      properties:
+        name:
+          type: string
+        contactEmail:
+          type: string
+        contactPhone:
+          type: ["string", "null"]
+        focusAreas:
+          type: string
+        description:
+          type: ["string", "null"]
+        website:
+          type: ["string", "null"]
+        color:
+          type: string
+      required:
+        - name
+        - contactEmail
+        - focusAreas
+        - color
+
+    UpdateNgoBody:
+      type: object
+      properties:
+        name:
+          type: string
+        contactEmail:
+          type: string
+        contactPhone:
+          type: ["string", "null"]
+        focusAreas:
+          type: string
+        description:
+          type: ["string", "null"]
+        website:
+          type: ["string", "null"]
+        color:
+          type: string
+        status:
+          type: string
+
+    Zone:
+      type: object
+      properties:
+        id:
+          type: integer
+        ngoId:
+          type: integer
+        ngoName:
+          type: string
+        ngoColor:
+          type: string
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+        disasterType:
+          type: string
+        centerLat:
+          type: number
+        centerLng:
+          type: number
+        radiusKm:
+          type: number
+        populationAffected:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - ngoId
+        - ngoName
+        - ngoColor
+        - name
+        - description
+        - status
+        - disasterType
+        - centerLat
+        - centerLng
+        - radiusKm
+        - populationAffected
+        - notes
+        - createdAt
+        - updatedAt
+
+    CreateZoneBody:
+      type: object
+      properties:
+        ngoId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+        disasterType:
+          type: string
+        centerLat:
+          type: number
+        centerLng:
+          type: number
+        radiusKm:
+          type: number
+        populationAffected:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - ngoId
+        - name
+        - status
+        - disasterType
+        - centerLat
+        - centerLng
+        - radiusKm
+
+    UpdateZoneBody:
+      type: object
+      properties:
+        ngoId:
+          type: integer
+        name:
+          type: string
+        description:
+          type: ["string", "null"]
+        status:
+          type: string
+        disasterType:
+          type: string
+        centerLat:
+          type: number
+        centerLng:
+          type: number
+        radiusKm:
+          type: number
+        populationAffected:
+          type: ["integer", "null"]
+        notes:
+          type: ["string", "null"]
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalNgos:
+          type: integer
+        activeNgos:
+          type: integer
+        totalZones:
+          type: integer
+        activeZones:
+          type: integer
+        totalPopulationCovered:
+          type: integer
+        coverageGaps:
+          type: integer
+      required:
+        - totalNgos
+        - activeNgos
+        - totalZones
+        - activeZones
+        - totalPopulationCovered
+        - coverageGaps
+
+    ZoneStatusCount:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+      required:
+        - status
+        - count
+
+    NgoActivity:
+      type: object
+      properties:
+        ngoId:
+          type: integer
+        ngoName:
+          type: string
+        ngoColor:
+          type: string
+        zoneCount:
+          type: integer
+        activeZones:
+          type: integer
+        populationCovered:
+          type: integer
+        lastActivity:
+          type: string
+          format: date-time
+      required:
+        - ngoId
+        - ngoName
+        - ngoColor
+        - zoneCount
+        - activeZones
+        - populationCovered
+        - lastActivity
